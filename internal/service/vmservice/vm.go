@@ -48,6 +48,10 @@ const (
 	optionMemory      = "memory"
 	optionTags        = "tags"
 	optionDescription = "description"
+
+	// cloneTaskWaitSeconds caps how long a single reconcile blocks waiting for
+	// a qmclone task to finish when --max-concurrent-clones is enabled.
+	cloneTaskWaitSeconds = 180
 )
 
 // ErrNoVMIDInRangeFree is returned if no free VMID is found in the specified vmIDRange.
@@ -252,6 +256,21 @@ func ensureVirtualMachine(ctx context.Context, machineScope *scope.MachineScope)
 			return false, err
 		}
 		machineScope.Logger.V(4).Info("Task created", "taskID", resp.Task.ID)
+
+		// When the throttle is engaged, hold the slot until the qmclone task
+		// actually finishes on Proxmox. The pre-clone /cluster/tasks check is
+		// eventually-consistent (pvestatd gossip lags by seconds), so without
+		// this wait the next reconcile sees 0 running tasks and slips past the
+		// gate — the original symptom of 23 simultaneous qmclones racing on
+		// the same cfs-lock. Blocking the reconcile worker for the duration
+		// of the clone effectively serializes clones (with the default of 1
+		// reconcile worker) and keeps the gate honest at higher worker counts.
+		if machineScope.MaxConcurrentClones > 0 && resp.Task != nil {
+			if waitErr := resp.Task.WaitFor(ctx, cloneTaskWaitSeconds); waitErr != nil {
+				machineScope.Logger.Error(waitErr, "clone task wait did not complete cleanly; falling back to async polling",
+					"upid", resp.Task.UPID)
+			}
+		}
 
 		// make sure spec.VirtualMachineID is always set.
 		machineScope.ProxmoxMachine.Status.TaskRef = ptr.To(string(resp.Task.UPID))
