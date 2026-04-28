@@ -277,6 +277,31 @@ func (c *APIClient) GetTask(ctx context.Context, upID string) (*proxmox.Task, er
 	return task, nil
 }
 
+// CountRunningTasksByType returns the number of currently running tasks of the
+// given Proxmox task type (e.g. "qmclone", "qmstart") across the cluster.
+func (c *APIClient) CountRunningTasksByType(ctx context.Context, taskType string) (int, error) {
+	cluster, err := c.Cluster(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("cannot get cluster: %w", err)
+	}
+
+	tasks, err := cluster.Tasks(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("cannot list cluster tasks: %w", err)
+	}
+
+	count := 0
+	for _, t := range tasks {
+		if t == nil {
+			continue
+		}
+		if t.IsRunning && t.Type == taskType {
+			count++
+		}
+	}
+	return count, nil
+}
+
 // GetReservableMemoryBytes returns the memory that can be reserved by a new VM, in bytes.
 func (c *APIClient) GetReservableMemoryBytes(ctx context.Context, nodeName string, nodeMemoryAdjustment int64) (uint64, error) {
 	node := (&proxmox.Node{}).New(c.Client, nodeName)

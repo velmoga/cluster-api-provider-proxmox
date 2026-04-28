@@ -47,6 +47,10 @@ type MachineScopeParams struct {
 	InfraCluster   *ClusterScope
 	ProxmoxMachine *infrav1.ProxmoxMachine
 	IPAMHelper     *ipam.Helper
+
+	// MaxConcurrentClones caps the number of qmclone tasks that may be running
+	// on the Proxmox cluster simultaneously. <= 0 disables the cap.
+	MaxConcurrentClones int
 }
 
 // MachineScope defines a scope defined around a machine and its cluster.
@@ -61,6 +65,8 @@ type MachineScope struct {
 	ProxmoxMachine *infrav1.ProxmoxMachine
 	IPAMHelper     *ipam.Helper
 	VirtualMachine *proxmox.VirtualMachine
+
+	MaxConcurrentClones int
 }
 
 // NewMachineScope creates a new MachineScope from the supplied parameters.
@@ -103,6 +109,8 @@ func NewMachineScope(params MachineScopeParams) (*MachineScope, error) {
 		InfraCluster:   params.InfraCluster,
 		ProxmoxMachine: params.ProxmoxMachine,
 		IPAMHelper:     params.IPAMHelper,
+
+		MaxConcurrentClones: params.MaxConcurrentClones,
 	}, nil
 }
 

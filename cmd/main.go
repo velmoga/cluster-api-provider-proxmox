@@ -79,6 +79,8 @@ var (
 
 	proxmoxInsecure     bool
 	proxmoxRootCertFile string
+
+	maxConcurrentClones int
 )
 
 func init() {
@@ -199,10 +201,11 @@ func setupReconcilers(ctx context.Context, mgr ctrl.Manager, proxmoxClient capmo
 		return fmt.Errorf("setting up ProxmoxCluster controller: %w", err)
 	}
 	if err := (&controller.ProxmoxMachineReconciler{
-		Client:        mgr.GetClient(),
-		Scheme:        mgr.GetScheme(),
-		Recorder:      mgr.GetEventRecorderFor("proxmoxmachine-controller"),
-		ProxmoxClient: proxmoxClient,
+		Client:              mgr.GetClient(),
+		Scheme:              mgr.GetScheme(),
+		Recorder:            mgr.GetEventRecorderFor("proxmoxmachine-controller"),
+		ProxmoxClient:       proxmoxClient,
+		MaxConcurrentClones: maxConcurrentClones,
 	}).SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("setting up ProxmoxMachine controller: %w", err)
 	}
@@ -278,6 +281,11 @@ func initFlagsAndEnv(fs *pflag.FlagSet) {
 		"Duration the LeaderElector clients should wait between tries of actions (duration string)")
 	fs.BoolVar(&enableWebhooks, "enable-webhooks", true,
 		"If true, run webhook server alongside manager")
+
+	fs.IntVar(&maxConcurrentClones, "max-concurrent-clones", 2,
+		"Maximum number of qmclone tasks allowed to run on the Proxmox cluster "+
+			"simultaneously. ProxmoxMachines whose clone would exceed this cap are "+
+			"requeued until a slot frees up. Set to 0 or a negative value to disable.")
 
 	flags.AddManagerOptions(fs, &managerOptions)
 

@@ -110,4 +110,9 @@ const (
 	// ProxmoxMachineVirtualMachineProvisionedDeletionFailedReason documents a failure
 	// during virtual machine deletion.
 	ProxmoxMachineVirtualMachineProvisionedDeletionFailedReason = "DeletionFailed"
+
+	// ProxmoxMachineVirtualMachineProvisionedWaitingForCloneSlotReason documents a
+	// ProxmoxMachine waiting for a clone slot because the configured maximum number
+	// of concurrent qmclone tasks on the Proxmox cluster is currently in use.
+	ProxmoxMachineVirtualMachineProvisionedWaitingForCloneSlotReason = "WaitingForCloneSlot"
 )

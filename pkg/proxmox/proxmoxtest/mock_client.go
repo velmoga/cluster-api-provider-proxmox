@@ -24,6 +24,63 @@ func (_m *MockClient) EXPECT() *MockClient_Expecter {
 	return &MockClient_Expecter{mock: &_m.Mock}
 }
 
+// CountRunningTasksByType provides a mock function with given fields: ctx, taskType
+func (_m *MockClient) CountRunningTasksByType(ctx context.Context, taskType string) (int, error) {
+	ret := _m.Called(ctx, taskType)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CountRunningTasksByType")
+	}
+
+	var r0 int
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string) (int, error)); ok {
+		return rf(ctx, taskType)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string) int); ok {
+		r0 = rf(ctx, taskType)
+	} else {
+		r0 = ret.Get(0).(int)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = rf(ctx, taskType)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockClient_CountRunningTasksByType_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CountRunningTasksByType'
+type MockClient_CountRunningTasksByType_Call struct {
+	*mock.Call
+}
+
+// CountRunningTasksByType is a helper method to define mock.On call
+//   - ctx context.Context
+//   - taskType string
+func (_e *MockClient_Expecter) CountRunningTasksByType(ctx interface{}, taskType interface{}) *MockClient_CountRunningTasksByType_Call {
+	return &MockClient_CountRunningTasksByType_Call{Call: _e.mock.On("CountRunningTasksByType", ctx, taskType)}
+}
+
+func (_c *MockClient_CountRunningTasksByType_Call) Run(run func(ctx context.Context, taskType string)) *MockClient_CountRunningTasksByType_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *MockClient_CountRunningTasksByType_Call) Return(_a0 int, _a1 error) *MockClient_CountRunningTasksByType_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockClient_CountRunningTasksByType_Call) RunAndReturn(run func(context.Context, string) (int, error)) *MockClient_CountRunningTasksByType_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CheckID provides a mock function with given fields: ctx, vmID
 func (_m *MockClient) CheckID(ctx context.Context, vmID int64) (bool, error) {
 	ret := _m.Called(ctx, vmID)

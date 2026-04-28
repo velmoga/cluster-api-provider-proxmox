@@ -217,6 +217,25 @@ func ensureVirtualMachine(ctx context.Context, machineScope *scope.MachineScope)
 			return false, err
 		}
 
+		// Throttle concurrent qmclone tasks on the Proxmox cluster: if the cap is
+		// configured and already reached, requeue without issuing a new clone.
+		if machineScope.MaxConcurrentClones > 0 {
+			running, err := machineScope.InfraCluster.ProxmoxClient.CountRunningTasksByType(ctx, "qmclone")
+			if err != nil {
+				return false, errors.Wrap(err, "unable to count running qmclone tasks")
+			}
+			if running >= machineScope.MaxConcurrentClones {
+				machineScope.Logger.V(4).Info("waiting for clone slot",
+					"running", running, "max", machineScope.MaxConcurrentClones)
+				conditions.Set(machineScope.ProxmoxMachine, metav1.Condition{
+					Type:   infrav1.ProxmoxMachineVirtualMachineProvisionedCondition,
+					Status: metav1.ConditionFalse,
+					Reason: infrav1.ProxmoxMachineVirtualMachineProvisionedWaitingForCloneSlotReason,
+				})
+				return true, nil
+			}
+		}
+
 		// Create the VM.
 		resp, err := createVM(ctx, machineScope)
 		if err != nil {

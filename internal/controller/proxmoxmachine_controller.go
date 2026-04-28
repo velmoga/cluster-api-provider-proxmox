@@ -53,6 +53,10 @@ type ProxmoxMachineReconciler struct {
 	Scheme        *runtime.Scheme
 	Recorder      record.EventRecorder
 	ProxmoxClient proxmox.Client
+
+	// MaxConcurrentClones caps the number of qmclone tasks that may be running
+	// on the Proxmox cluster simultaneously. <= 0 disables the cap.
+	MaxConcurrentClones int
 }
 
 // SetupWithManager sets up the controller with the Manager.
@@ -131,13 +135,14 @@ func (r *ProxmoxMachineReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 
 	// Create the machine scope
 	machineScope, err := scope.NewMachineScope(scope.MachineScopeParams{
-		Client:         r.Client,
-		Cluster:        cluster,
-		Machine:        machine,
-		InfraCluster:   infraCluster,
-		ProxmoxMachine: proxmoxMachine,
-		IPAMHelper:     ipam.NewHelper(r.Client, infraCluster.ProxmoxCluster),
-		Logger:         &logger,
+		Client:              r.Client,
+		Cluster:             cluster,
+		Machine:             machine,
+		InfraCluster:        infraCluster,
+		ProxmoxMachine:      proxmoxMachine,
+		IPAMHelper:          ipam.NewHelper(r.Client, infraCluster.ProxmoxCluster),
+		Logger:              &logger,
+		MaxConcurrentClones: r.MaxConcurrentClones,
 	})
 	if err != nil {
 		logger.Error(err, "failed to create scope")
